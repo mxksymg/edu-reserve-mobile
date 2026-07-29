@@ -114,7 +114,8 @@ export const getUserReservations = async (userId) => {
     });
     
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      console.warn('⚠️ Błąd odpowiedzi:', response.status);
+      return [];
     }
     
     const data = await response.json();
@@ -124,85 +125,66 @@ export const getUserReservations = async (userId) => {
     }
     
     const weekdays = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
-    
     const statusMap = {
       'confirmed': '✅ Potwierdzona',
       'pending': '⏳ Oczekująca',
       'cancelled': '❌ Anulowana',
     };
     
-    const formattedReservations = await Promise.all(
-      data.map(async (item) => {
-        try {
-          const scheduleResponse = await fetch(`${API_URL}/schedules/${item.schedule_id}`, {
-            method: 'GET',
-            headers: headers,
-          });
-          
-          if (!scheduleResponse.ok) {
-            return {
-              id: item.id,
-              course_name: 'Kurs (brak harmonogramu)',
-              weekday: 0,
-              weekday_name: 'Brak daty',
-              date: null,
-              start_time: '--:--',
-              end_time: '--:--',
-              room: 'brak sali',
-              status: item.status || 'pending',
-              status_label: statusMap[item.status] || '⏳ Oczekująca',
-            };
-          }
-          
-          const schedule = await scheduleResponse.json();
-          
-          let courseName = 'Kurs';
-          if (schedule.course_id) {
-            try {
-              const courseResponse = await fetch(`${API_URL}/courses/${schedule.course_id}`, {
-                method: 'GET',
-                headers: headers,
-              });
-              if (courseResponse.ok) {
-                const course = await courseResponse.json();
-                courseName = course.name || 'Kurs';
-              }
-            } catch (e) {
-              console.warn('⚠️ Błąd pobierania kursu:', e);
-            }
-          }
-          
-          return {
-            id: item.id,
-            course_name: courseName,
-            weekday: schedule.weekday !== undefined ? schedule.weekday : 0,
-            weekday_name: weekdays[schedule.weekday] || 'Brak daty',
-            date: schedule.date || null,
-            start_time: schedule.start_time ? schedule.start_time.slice(11, 16) : '--:--',
-            end_time: schedule.end_time ? schedule.end_time.slice(11, 16) : '--:--',
-            room: schedule.room || 'brak sali',
-            status: item.status || 'pending',
-            status_label: statusMap[item.status] || '⏳ Oczekująca',
-          };
-        } catch (error) {
-          console.error('Błąd pobierania harmonogramu:', error);
-          return {
-            id: item.id,
-            course_name: 'Kurs (błąd)',
-            weekday: 0,
-            weekday_name: 'Brak daty',
-            date: null,
-            start_time: '--:--',
-            end_time: '--:--',
-            room: 'brak sali',
-            status: item.status || 'pending',
-            status_label: statusMap[item.status] || '⏳ Oczekująca',
-          };
+    const formattedReservations = [];
+    
+    for (const item of data) {
+      try {
+        // 🔹 SPRAWDŹ CZY HARMONOGRAM ISTNIEJE
+        const scheduleResponse = await fetch(`${API_URL}/schedules/${item.schedule_id}`, {
+          method: 'GET',
+          headers: headers,
+        });
+        
+        if (!scheduleResponse.ok) {
+          console.warn('⚠️ Pomijam rezerwację', item.id, '- brak harmonogramu', item.schedule_id);
+          continue;
         }
-      })
-    );
+        
+        const schedule = await scheduleResponse.json();
+        
+        let courseName = 'Kurs';
+        if (schedule.course_id) {
+          try {
+            const courseResponse = await fetch(`${API_URL}/courses/${schedule.course_id}`, {
+              method: 'GET',
+              headers: headers,
+            });
+            if (courseResponse.ok) {
+              const course = await courseResponse.json();
+              courseName = course.name || 'Kurs';
+            }
+          } catch (e) {
+            console.warn('⚠️ Błąd pobierania kursu:', e);
+          }
+        }
+        
+        formattedReservations.push({
+          id: item.id,
+          course_name: courseName,
+          weekday: schedule.weekday !== undefined ? schedule.weekday : 0,
+          weekday_name: weekdays[schedule.weekday] || 'Brak daty',
+          date: schedule.date || null,
+          start_time: schedule.start_time ? schedule.start_time.slice(11, 16) : '--:--',
+          end_time: schedule.end_time ? schedule.end_time.slice(11, 16) : '--:--',
+          room: schedule.room || 'brak sali',
+          status: item.status || 'pending',
+          status_label: statusMap[item.status] || '⏳ Oczekująca',
+        });
+        
+      } catch (error) {
+        console.warn('⚠️ Błąd dla rezerwacji', item.id, '- pomijam');
+        continue;
+      }
+    }
     
     return formattedReservations;
+    
   } catch (error) {
     console.error('❌ Błąd pobierania rezerwacji:', error);
     return [];
@@ -211,20 +193,20 @@ export const getUserReservations = async (userId) => {
 
 export const getDashboardStats = async (userId) => {
   try {
-    alert('1️⃣ Pobieranie statystyk dla userId: ' + userId);
+    //alert('1️⃣ Pobieranie statystyk dla userId: ' + userId);
     
     const headers = await getAuthHeaders();
-    alert('2️⃣ Nagłówki OK');
+    //alert('2️⃣ Nagłówki OK');
     
     const reservationsResponse = await fetch(`${API_URL}/reservations?user_id=${userId}`, {
       method: 'GET',
       headers: headers,
     });
     
-    alert('3️⃣ Status odpowiedzi: ' + reservationsResponse.status);
+    //alert('3️⃣ Status odpowiedzi: ' + reservationsResponse.status);
     
     if (!reservationsResponse.ok) {
-      alert('❌ Błąd odpowiedzi: ' + reservationsResponse.status);
+      //alert('❌ Błąd odpowiedzi: ' + reservationsResponse.status);
       return {
         totalReservations: 0,
         todayReservations: 0,
@@ -234,7 +216,7 @@ export const getDashboardStats = async (userId) => {
     }
     
     const reservations = await reservationsResponse.json();
-    alert('4️⃣ Liczba rezerwacji: ' + reservations.length);
+    //alert('4️⃣ Liczba rezerwacji: ' + reservations.length);
     
     const today = new Date().toISOString().split('T')[0];
     let todayReservations = 0;
@@ -245,7 +227,7 @@ export const getDashboardStats = async (userId) => {
     }).length;
     
     for (const reservation of reservations) {
-      alert('5️⃣ Przetwarzanie rezerwacji ID: ' + reservation.id);
+      //alert('5️⃣ Przetwarzanie rezerwacji ID: ' + reservation.id);
       
       try {
         const scheduleResponse = await fetch(`${API_URL}/schedules/${reservation.schedule_id}`, {
@@ -255,7 +237,7 @@ export const getDashboardStats = async (userId) => {
         
         if (scheduleResponse.ok) {
           const schedule = await scheduleResponse.json();
-          alert('6️⃣ Harmonogram dla rezerwacji ' + reservation.id + ' – data: ' + schedule.date);
+          //alert('6️⃣ Harmonogram dla rezerwacji ' + reservation.id + ' – data: ' + schedule.date);
           
           if (schedule.date === today) {
             todayReservations++;
@@ -270,7 +252,7 @@ export const getDashboardStats = async (userId) => {
               const course = await courseResponse.json();
               const price = parseFloat(course.price) || 0;
               totalSpent += price;
-              alert('7️⃣ Cena kursu: ' + price + ' – suma: ' + totalSpent);
+              //alert('7️⃣ Cena kursu: ' + price + ' – suma: ' + totalSpent);
             }
           }
         }
@@ -279,7 +261,7 @@ export const getDashboardStats = async (userId) => {
       }
     }
     
-    alert('✅ Gotowe! Rezerwacje: ' + reservations.length + ', Dzisiaj: ' + todayReservations + ', Wydano: ' + totalSpent + ', Ukończone: ' + completedReservations);
+    //alert('✅ Gotowe! Rezerwacje: ' + reservations.length + ', Dzisiaj: ' + todayReservations + ', Wydano: ' + totalSpent + ', Ukończone: ' + completedReservations);
     
     return {
       totalReservations: reservations.length || 0,

@@ -10,6 +10,9 @@ import {
   Alert,
 } from 'react-native';
 
+// 
+import { useFocusEffect } from '@react-navigation/native';
+
 // Storage on the device (similar to localStorage in a web browser). It stores the JWT token and user data.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -82,6 +85,24 @@ const DashboardScreen = () => {
   useEffect(() => {
     fetchDashboardData();
   }, []);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      let isActive = true;
+      
+      const loadData = async () => {
+        if (isActive) {
+          await fetchDashboardData();
+        }
+      };
+      
+      loadData();
+      
+      return () => {
+        isActive = false;
+      };
+    }, [])
+  );
 
 
   // Main data fetching function
