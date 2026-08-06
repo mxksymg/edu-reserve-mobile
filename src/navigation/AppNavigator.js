@@ -1,17 +1,15 @@
 // React - main library for creating components.
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 // Imports the NavigationContainer component from the @react-navigation/native package. It is a container that manages the navigation state of the app and links the top level navigator to the app environment.
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, useNavigation } from '@react-navigation/native';
 // Imports the createNativeStackNavigator function from the @react-navigation/native-stack package. Creates a navigation system where screens are stacked on top of each other (like a stack of cards).
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 // Imports the createDrawerNavigator function from the @react-navigation/drawer package. Creates a navigation system where screens can be accessed via a side drawer menu.
 import { createDrawerNavigator } from '@react-navigation/drawer';
 // Imports the TouchableOpacity, Text, View, and Image components from the react-native package. These are basic building blocks for creating the user interface in React Native.
-import { TouchableOpacity, Text, View, Image } from 'react-native';
+import { TouchableOpacity, Text, View, ActivityIndicator } from 'react-native';
 
-
-import { useNavigation } from '@react-navigation/native';
-
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -25,6 +23,11 @@ import CourseDetailScreen from '../screens/CourseDetailScreen';
 import DashboardScreen from '../screens/DashboardScreen';
 // Imports the ProfileScreen component, which is the screen that will be displayed when a user selects the profile option from the drawer navigator.
 import ProfileScreen from '../screens/ProfileScreen';
+
+import TeacherDashboardScreen from '../screens/TeacherDashboardScreen';
+import TeacherCoursesScreen from '../screens/TeacherCoursesScreen';
+import TeacherCalendarScreen from '../screens/TeacherCalendarScreen';
+
 
 // Creates a drawer navigator using the createDrawerNavigator function. It allows users to navigate between different screens using a side drawer menu.
 const Drawer = createDrawerNavigator();
@@ -53,45 +56,97 @@ const CoursesStack = () => (
 const DrawerNavigator = () => {
   //  
   const navigation = useNavigation();
+  const [userRole, setUserRole] = useState('student');
+  const [loading, setLoading] = useState(true);
 
-  return(
+  useEffect(() => {
+    const getUserRole = async () => {
+      try {
+        const userJson = await AsyncStorage.getItem('user');
+        if (userJson) {
+          const user = JSON.parse(userJson);
+          setUserRole(user.role || 'student');
+        }
+      } catch (error) {
+        console.error('Błąd pobierania roli użytkownika:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    getUserRole();
+  }, []);
 
-  // Allows to navigate between different screens using a side drawer menu
-  <Drawer.Navigator
-    // Prop of Drawer.Navigator. It allows to customize the appearance of the drawer navigator.
-    screenOptions={{
-      headerStyle: { backgroundColor: '#1e293b' },
-      headerTintColor: 'white',
-      headerTitle: () => <LogoTitle />,
-      headerRight: () => (
-        <TouchableOpacity
-          onPress={() => navigation.replace('Login')}
-          style={{
-            marginRight: 16,
-            backgroundColor: '#ef4444',
-            paddingHorizontal: 12,
-            paddingVertical: 6,
-            borderRadius: 8,
-          }}
-        >
-          <Text style={{ color: 'white', fontSize: 14, fontWeight: '600' }}>
-            Wyloguj
-          </Text>
-        </TouchableOpacity>
-      ),
-      drawerActiveBackgroundColor: '#6366f1',
-      drawerActiveTintColor: 'white',
-      drawerInactiveTintColor: '#334155',
-    }}
-  >
-    {/* Defines the screens that will be accessible from the drawer navigator. Each screen is defined using the Drawer.Screen component
-    which takes two arguments: name, component to render for this screen and options */}
-    <Drawer.Screen name="Dashboard" component={DashboardScreen} options={{ title: '📊 Dashboard' }} />
-    <Drawer.Screen name="Kursy" component={CoursesStack} options={{ title: '📚 Kursy' }} />
-    <Drawer.Screen name="Profil" component={ProfileScreen} options={{ title: '👤 Profil' }} />
-  </Drawer.Navigator>
-  );
-};
+  if (loading) {
+    return(
+
+    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color="#6366f1" />
+        </View>
+      );
+    }
+
+    // 🔹 ZAKŁADKI DLA STUDENTA
+    const studentScreens = [
+      { name: 'Dashboard', component: DashboardScreen, title: '📊 Dashboard' },
+      { name: 'Kursy', component: CoursesStack, title: '📚 Kursy' },
+      { name: 'Profil', component: ProfileScreen, title: '👤 Profil' },
+    ];
+
+    // 🔹 ZAKŁADKI DLA NAUCZYCIELA
+    const teacherScreens = [
+      { name: 'Nauczyciel', component: TeacherDashboardScreen, title: '👨‍🏫 Panel' },
+      { name: 'Moje kursy', component: TeacherCoursesScreen, title: '📚 Moje kursy' },
+      { name: 'Kalendarz', component: TeacherCalendarScreen, title: '📅 Kalendarz' },
+    ];
+
+    // Wybór odpowiednich zakładek w zależności od roli
+    let screens = studentScreens;
+    if (userRole === 'teacher') {
+      screens = teacherScreens;
+    }
+
+    return (
+      <Drawer.Navigator
+        screenOptions={{
+          headerStyle: { backgroundColor: '#1e293b' },
+          headerTintColor: 'white',
+          headerTitle: () => <LogoTitle />,
+          headerRight: () => (
+            <TouchableOpacity
+              onPress={async () => {
+                await AsyncStorage.removeItem('token');
+                await AsyncStorage.removeItem('user');
+                navigation.replace('Login');
+              }}
+              style={{
+                marginRight: 16,
+                backgroundColor: '#ef4444',
+                paddingHorizontal: 12,
+                paddingVertical: 6,
+                borderRadius: 8,
+              }}
+            >
+              <Text style={{ color: 'white', fontSize: 14, fontWeight: '600' }}>
+                Wyloguj
+              </Text>
+            </TouchableOpacity>
+          ),
+          drawerActiveBackgroundColor: '#6366f1',
+          drawerActiveTintColor: 'white',
+          drawerInactiveTintColor: '#334155',
+        }}
+      >
+        {screens.map((screen) => (
+          <Drawer.Screen
+            key={screen.name}
+            name={screen.name}
+            component={screen.component}
+            options={{ title: screen.title }}
+          />
+        ))}
+      </Drawer.Navigator>
+    );
+  };
 
 const AppNavigator = () => {
   return (

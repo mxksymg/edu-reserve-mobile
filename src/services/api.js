@@ -311,3 +311,24 @@ export const createReservation = async (scheduleId) => {
     return { error: 'Błąd połączenia' };
   }
 };
+
+
+export const getTeacherReservations = async (teacherId) => {
+  try {
+    const headers = await getAuthHeaders();
+    const response = await fetch(`${API_URL}/reservations?teacher_id=${teacherId}`, {
+      method: 'GET',
+      headers: headers,
+    });
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('❌ Błąd pobierania rezerwacji nauczyciela:', error);
+    return [];
+  }
+};

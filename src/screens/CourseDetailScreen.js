@@ -177,39 +177,40 @@ const CourseDetailScreen = ({ route, navigation }) => {
       </View>
 
       {/* Available slots */}
+
+      {/* Object.keys(groupedSchedules).length === 0 – checks whether the object containing grouped schedules is empty.
+      Object.keys() – extracts all keys (day names) from the object, for example: ["Monday", "Tuesday"].
+      .length === 0 – if there are no keys, it means that no schedules are available. */}
+      {/* ? ( – the ternary operator. If there are no available schedules, this part of the code is executed. */}
+      {/* <Text style={styles.emptyText}> – displays the message "No available schedules".
+      emptyText – the style applied to the empty message (gray, centered text). */}
+      {/* : ( – the part after the colon. Executes when schedules are available. */}
+      {/* Object.keys(groupedSchedules).map((day) => ( – iterates through each day of the week stored in the grouped schedules object.
+      day – represents the name of the day, for example "Monday" */}
+      {/* <View key={day} style={styles.dayGroup}> – a container for all schedules belonging to one day.
+      key={day} – a unique key for React; each day must have its own identifier so React can correctly track elements.
+      dayGroup – a style applied to the group container (for example, adding bottom spacing between days).*/}
+      {/* <Text style={styles.dayTitle}>{day}</Text> – displays the name of the day (for example, "Monday").
+      dayTitle – a style applied to the day name (larger font size and bold text).*/}
+      {/* groupedSchedules[day].map((schedule, index) => ( – iterates through every schedule item for the selected day.
+      schedule – represents a single schedule entry (for example, it contains id, start_time, end_time, room).
+      index – the item's position number in the array (used as a React key). */}
+      {/* style={[ styles.timeSlot, selectedSchedule?.id === schedule.id && styles.timeSlotSelected ]} – combines two styles into one array:
+      timeSlot – basic style of the schedule button (background, rounded corners, border).
+      timeSlotSelected – additional style that activates when the schedule is selected (selectedSchedule.id matches schedule.id) */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Dostępne terminy</Text>
-        {/* Object.keys(groupedSchedules).length === 0 – checks whether the object containing grouped schedules is empty.
-        Object.keys() – extracts all keys (day names) from the object, for example: ["Monday", "Tuesday"].
-        .length === 0 – if there are no keys, it means that no schedules are available. */}
-        {/* ? ( – the ternary operator. If there are no available schedules, this part of the code is executed. */}
         {Object.keys(groupedSchedules).length === 0 ? (
-          {/* <Text style={styles.emptyText}> – displays the message "No available schedules".
-          emptyText – the style applied to the empty message (gray, centered text). */}
           <Text style={styles.emptyText}>Brak dostępnych terminów</Text>
-        {/* : ( – the part after the colon. Executes when schedules are available. */}
         ) : (
-          {/* Object.keys(groupedSchedules).map((day) => ( – iterates through each day of the week stored in the grouped schedules object.
-          day – represents the name of the day, for example "Monday" */}
-          Object.keys(groupedSchedules).map((day) => (
-            {/* <View key={day} style={styles.dayGroup}> – a container for all schedules belonging to one day.
-            key={day} – a unique key for React; each day must have its own identifier so React can correctly track elements.
-            dayGroup – a style applied to the group container (for example, adding bottom spacing between days).*/}
-            <View key={day} style={styles.dayGroup}>
-              {/* <Text style={styles.dayTitle}>{day}</Text> – displays the name of the day (for example, "Monday").
-              dayTitle – a style applied to the day name (larger font size and bold text).*/}
+          Object.keys(groupedSchedules).map((day) => (  
+            <View key={day} style={styles.dayGroup}>      
               <Text style={styles.dayTitle}>{day}</Text>
-              {/* groupedSchedules[day].map((schedule, index) => ( – iterates through every schedule item for the selected day.
-              schedule – represents a single schedule entry (for example, it contains id, start_time, end_time, room).
-              index – the item's position number in the array (used as a React key). */}
               {groupedSchedules[day].map((schedule, index) => (
                 <TouchableOpacity
                   key={index}
                   style={[
                     styles.timeSlot,
-                    {/* style={[ styles.timeSlot, selectedSchedule?.id === schedule.id && styles.timeSlotSelected ]} – combines two styles into one array:
-                    timeSlot – basic style of the schedule button (background, rounded corners, border).
-                    timeSlotSelected – additional style that activates when the schedule is selected (selectedSchedule.id matches schedule.id) */}
                     selectedSchedule?.id === schedule.id && styles.timeSlotSelected,
                   ]}
                   onPress={() => setSelectedSchedule(schedule)}
